@@ -1,6 +1,6 @@
 # EarthNG Monitor
 
-Read-only diagnostic utility for Windows + BeamNG.drive. It samples system CPU/RAM/disk, BeamNG process CPU/RAM/threads/I/O, and NVIDIA GPU telemetry when `nvidia-smi` is available. It writes CSV samples and a JSON session summary to `%USERPROFILE%\Documents\EarthNG-Monitor`.
+Read-only diagnostic utility for Windows + BeamNG.drive. It samples system CPU/RAM/disk, BeamNG process CPU/RAM/threads/I/O, and NVIDIA GPU telemetry when `nvidia-smi` is available. It also optionally discovers or accepts a BeamNG `beamng.log` path and samples recent error/warning counts plus the last level-load duration. It writes CSV samples and a JSON session summary to `%USERPROFILE%\Documents\EarthNG-Monitor`.
 
 It does **not** inject into the game, change graphics/quality settings, or claim FPS values it cannot measure. Use the repository's existing `earthng/game_bench.py` benchmark for in-game FPS and frame-time measurements; combine its output with the monitor CSV.
 
@@ -26,6 +26,7 @@ This creates **EarthNG Monitor.lnk** on the Windows desktop. Double-click it to 
 earthng-monitor
 earthng-monitor --duration 300
 earthng-monitor --interval 0.5
+earthng-monitor --log "C:\\Users\\YOU\\Documents\\BeamNG.drive\\0.37\\beamng.log"
 ```
 
 The first command runs until Ctrl+C; the second records five minutes.
