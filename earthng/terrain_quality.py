@@ -63,6 +63,8 @@ def compare_arrays(reference, candidate, dx, dy, crs="unknown"):
     candidate = np.asarray(candidate, dtype=np.float64)
     if reference.ndim != 2 or candidate.shape != reference.shape:
         raise ValueError("reference and candidate must be equally shaped 2-D arrays")
+    if min(reference.shape) < 3:
+        raise ValueError("rasters must be at least 3 by 3 pixels for slope metrics")
     if dx <= 0 or dy <= 0 or not math.isfinite(dx + dy):
         raise ValueError("pixel spacing must be finite and positive")
 
@@ -74,11 +76,10 @@ def compare_arrays(reference, candidate, dx, dy, crs="unknown"):
     delta = candidate[valid] - reference[valid]
     abs_delta = np.abs(delta)
     ref_valid = reference[valid]
-    cand_valid = candidate[valid]
     rmse = float(np.sqrt(np.mean(delta ** 2)))
 
-    # Slope comparison requires a complete 3x3 neighbourhood to avoid gradients
-    # crossing nodata holes or raster edges.
+    # Slope comparison requires valid centre pixels and their four cardinal
+    # neighbours, avoiding gradients across nodata holes or raster edges.
     valid3 = valid.copy()
     valid3[[0, -1], :] = False
     valid3[:, [0, -1]] = False
