@@ -75,3 +75,23 @@ These are sound engineering foundations, but none substitutes for geographic val
 ## 7. Audit conclusion
 
 The largest structural limitation identified so far is not a missing noise algorithm: it is the uneven spatial resolution and coverage of measured elevation data, followed by a fixed export lattice and a broad median-based despike rule that has not yet been validated against protected sharp landforms. The next safe step is a provenance/resolution inventory and reference fixtures. No global terrain parameter should be changed on the basis of source inspection alone.
+
+## 8. First read-only quality diagnostic
+
+Added `earthng/terrain_quality.py` and `earthng/tests/test_terrain_quality.py` on the roadmap branch.
+
+The tool compares two single-band GeoTIFF elevation rasters:
+- `--reference`: independent, higher-confidence elevation reference;
+- `--candidate`: an EarthNG-exported elevation raster.
+
+The candidate is bilinearly reprojected onto the reference grid. It reports overlap, vertical bias, MAE, RMSE, 95th/99th percentile and maximum absolute elevation error, slope-angle error, and errors grouped by reference elevation band. It rejects missing CRS, non-metre/non-projected grids, rotated reference grids, and insufficient overlap. It never writes to either input raster.
+
+Example (from the `earthng` directory):
+
+```powershell
+python terrain_quality.py --reference reference.tif --candidate earthng-export.tif --out terrain-report.json
+```
+
+The existing `requirements-dev.txt` already installs Rasterio. Tests cover identical surfaces, a constant vertical datum offset, nodata overlap, insufficient overlap, and GeoTIFF alignment.
+
+**Important limitation:** the current country ZIP export contains custom elevation-grid blocks, not GeoTIFFs. This first diagnostic is ready for raster pairs, but a small, lossless adapter from the country grid format to GeoTIFF is still required before it can compare a real built country pack directly. Do not treat synthetic unit-test rasters as evidence of real-world terrain accuracy.
