@@ -93,7 +93,7 @@ def process_snapshot(proc):
             return {
                 "pid": proc.pid,
                 "name": proc.name(),
-                "cpu_percent": proc.cpu_percent(interval=None),
+                "cpu_time_s": sum(proc.cpu_times()[:2]),
                 "rss_mb": round(mem.rss / 1048576, 1),
                 "private_mb": round(private / 1048576, 1) if private is not None else None,
                 "threads": proc.num_threads(),
@@ -107,28 +107,24 @@ def process_snapshot(proc):
 def create_desktop_shortcut():
     if os.name != "nt":
         raise RuntimeError("Создание ярлыка поддерживается только в Windows.")
-    desktop = Path(os.environ.get("USERPROFILE", str(Path.home()))) / "Desktop"
-    if not desktop.exists():
-        desktop = Path.home() / "OneDrive" / "Desktop"
-    desktop.mkdir(parents=True, exist_ok=True)
-    shortcut = desktop / "EarthNG Monitor.lnk"
-    python_exe = sys.executable
+    python_exe = sys.executable.replace("'", "''")
+    home = str(Path.home()).replace("'", "''")
     command = (
+        "$desktop=[Environment]::GetFolderPath('Desktop');"
         "$w=New-Object -ComObject WScript.Shell;"
-        f"$s=$w.CreateShortcut('{str(shortcut).replace(chr(39), chr(39)*2)}');"
-        f"$s.TargetPath='{python_exe.replace(chr(39), chr(39)*2)}';"
+        "$path=Join-Path $desktop 'EarthNG Monitor.lnk';"
+        "$s=$w.CreateShortcut($path);"
+        f"$s.TargetPath='{python_exe}';"
         "$s.Arguments='-m earthng_monitor';"
-        f"$s.WorkingDirectory='{str(Path.home()).replace(chr(39), chr(39)*2)}';"
+        f"$s.WorkingDirectory='{home}';"
         "$s.Description='EarthNG read-only performance monitor';"
-        "$s.Save()"
+        "$s.Save();Write-Output $path"
     )
-    subprocess.run(
+    result = subprocess.run(
         ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", command],
-        check=True,
-        capture_output=True,
-        text=True,
+        check=True, capture_output=True, text=True,
     )
-    return shortcut
+    return result.stdout.strip()
 
 
 def run_monitor(interval: float, duration: float, output_dir: Path):
@@ -137,13 +133,9 @@ def run_monitor(interval: float, duration: float, output_dir: Path):
     csv_path = output_dir / f"earthng_monitor_{stamp}.csv"
     json_path = output_dir / f"earthng_monitor_{stamp}_summary.json"
 
-    # Prime psutil's non-blocking CPU counters.
     psutil.cpu_percent(interval=None)
-    for proc in find_game_processes():
-        try:
-            proc.cpu_percent(interval=None)
-        except (psutil.NoSuchProcess, psutil.AccessDenied):
-            pass
+    previous_process_cpu = {}
+    previous_sample_time = time.monotonic()
 
     hardware = {
         "monitor_version": "0.1.0",
@@ -190,6 +182,19 @@ def run_monitor(interval: float, duration: float, output_dir: Path):
                     disk_free = None
                 processes = find_game_processes()
                 metrics = [item for item in (process_snapshot(p) for p in processes) if item]
+                sample_time = time.monotonic()
+                elapsed = max(sample_time - previous_sample_time, 0.001)
+                process_cpu = 0.0
+                current_process_cpu = {}
+                for item in metrics:
+                    pid = item["pid"]
+                    current = item["cpu_time_s"]
+                    previous = previous_process_cpu.get(pid)
+                    if previous is not None:
+                        process_cpu += max(0.0, current - previous) / elapsed * 100.0
+                    current_process_cpu[pid] = current
+                previous_process_cpu = current_process_cpu
+                previous_sample_time = sample_time
                 gpu = gpu_snapshot()
                 first_gpu = (gpu.get("gpus") or [{}])[0]
                 row = {
@@ -199,7 +204,7 @@ def run_monitor(interval: float, duration: float, output_dir: Path):
                     "system_ram_percent": vm.percent,
                     "disk_free_gb": disk_free,
                     "beamng_process_count": len(metrics),
-                    "beamng_cpu_percent_total": round(sum(x["cpu_percent"] or 0 for x in metrics), 1),
+                    "beamng_cpu_percent_total": round(process_cpu, 1),
                     "beamng_rss_mb_total": round(sum(x["rss_mb"] or 0 for x in metrics), 1),
                     "beamng_private_mb_total": round(sum(x["private_mb"] or 0 for x in metrics), 1) if metrics else 0,
                     "beamng_threads_total": sum(x["threads"] or 0 for x in metrics),
