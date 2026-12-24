@@ -155,3 +155,15 @@ python terrain_reference.py --manifest ../research/terrain/reference-data.local.
 ```
 
 A successful intake check establishes file integrity and metadata consistency only; it does not establish elevation accuracy. Once verified rasters exist, use `terrain_quality.py` for explicitly aligned comparisons and retain the reference provenance with each report. No reference raster has been acquired or scored by this change.
+
+## 12. USGS 3DEP reference discovery
+
+Added `earthng/terrain_usgs_3dep.py` and `earthng/tests/test_terrain_usgs_3dep.py`. The discovery command reads the validation-site catalogue, asks the official TNM Access API for available 1/3 arc-second DEM dataset names, then queries GeoTIFF products intersecting the selected AOI with pagination and duplicate suppression. It writes provider titles, product IDs, dates, download links, and metadata links to a local discovery JSON report.
+
+Example (from the `earthng` directory):
+
+```powershell
+python terrain_usgs_3dep.py --site rockies_forest_mountains --out ../research/terrain/usgs-3dep-discovery.json
+```
+
+This step intentionally does not download or transform rasters. Before accepting a product, inspect its provider metadata for source lineage, acquisition date, horizontal and vertical reference systems, units, and documented accuracy. 3DEP products may combine source projects; do not assume vertical datum or accuracy solely from the nominal resolution. The output is a discovery record, not yet a validated reference-data manifest entry.
