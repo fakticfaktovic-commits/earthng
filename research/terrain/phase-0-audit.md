@@ -116,3 +116,28 @@ python earthng/export_country_dem.py country.zip --out out/terrain-reference
 ```
 
 Unit tests exercise both EGB2 and EGB3 decoding and assert exact recovered grid values. A GeoTIFF export test also checks CRS, north-up row order, nodata, point-sample pixel-centre coordinates, and exact recovered values. These are format/geometry tests only; a real country ZIP and independent elevation reference are still needed to measure geographic accuracy. Section-only ZIPs are not yet supported. CI has not reported a run for the latest commit, so these tests are not claimed as passed.
+
+
+## 10. Global validation-site catalogue
+
+Added `research/terrain/validation-sites.json` with 12 candidate WGS84 windows spanning:
+- high mountains and plateaus (Alps, Himalaya, Andes, Rockies);
+- low-relief plains and agricultural terrain (Great Plains);
+- dense forest and lowland floodplain (Amazon);
+- dunes (Sahara);
+- engineered lowland coast and fjord coast (Netherlands, Norway);
+- river delta and wetlands (Mississippi);
+- forest/lakes and urban hills (Estonia, Vilnius).
+
+Each fixture records a bounding box, nominal comparison scale, target landforms, candidate reference products, validation checks, and caveats where DSM/DTM differences, water levels, or vertical datums can invalidate a naive pixelwise score. These are candidate windows for reproducible sampling, not yet downloaded reference datasets and not claims of verified EarthNG errors.
+
+A structural test in `earthng/tests/test_terrain_validation_sites.py` checks unique IDs, valid WGS84 bounds, positive comparison scales, and explicit caveats for surface-sensitive sites.
+
+### Reference selection constraints
+
+- Copernicus GLO-30 is globally available at 30 m but is a DSM; use it for broad landform/slope consistency and explicitly flag vegetation/building influence.
+- USGS 3DEP provides bare-earth DEM products at multiple resolutions in the United States; choose the actual available product and preserve its work-unit/product metadata.
+- National lidar/DTM products are preferred for local ground-truth-like comparisons only after confirming coverage, vertical datum, acquisition date, accuracy metadata, and licence.
+- Estonia is an integration/regression fixture, not an independent accuracy fixture, because EarthNG already consumes the Estonian 10 m DTM.
+
+The catalogue is a sampling plan. The next implementation step is a repeatable reference acquisition/import manifest and aligned raster fixtures; no source DEM has yet been downloaded by this change.
