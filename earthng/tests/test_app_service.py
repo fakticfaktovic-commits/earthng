@@ -144,10 +144,10 @@ class ServiceTests(unittest.TestCase):
 
     def test_planet_install_falls_back_to_copy_when_hard_links_are_unavailable(self):
         source = planet_zip(self.root / 'cached.zip', '0.7.2')
-        with patch.object(app_service.country_fetch.os, 'link', side_effect=OSError('cross-device link')), \\
-             patch.object(app_service.country_fetch, 'copy_stream',
-                          wraps=app_service.country_fetch.copy_stream) as copy:
-            target = app_service.install_planet(source, self.game)
+        with patch.object(app_service.country_fetch.os, 'link', side_effect=OSError('cross-device link')):
+            with patch.object(app_service.country_fetch, 'copy_stream',
+                              wraps=app_service.country_fetch.copy_stream) as copy:
+                target = app_service.install_planet(source, self.game)
         copy.assert_called_once()
         self.assertEqual(target.read_bytes(), source.read_bytes())
         self.assertFalse((target.parent / 'earthng_planet.zip.part').exists())
