@@ -141,3 +141,17 @@ A structural test in `earthng/tests/test_terrain_validation_sites.py` checks uni
 - Estonia is an integration/regression fixture, not an independent accuracy fixture, because EarthNG already consumes the Estonian 10 m DTM.
 
 The catalogue is a sampling plan. The next implementation step is a repeatable reference acquisition/import manifest and aligned raster fixtures; no source DEM has yet been downloaded by this change.
+
+## 11. Reference raster intake and provenance checks
+
+Added `earthng/terrain_reference.py` and `earthng/tests/test_terrain_reference.py` to make reference-data intake reproducible without committing large raster files. Start from `research/terrain/reference-data.example.json`, copy it to a local manifest, and add one record per independently acquired raster. Each record requires a validation-site ID, relative file path, HTTPS source URL, product, acquisition date (or explicit null), download timestamp, DTM/DSM classification, horizontal CRS, vertical datum, nominal ground resolution, licence, and SHA-256. Documented vertical accuracy is optional and must remain null when the provider does not publish a defensible value.
+
+The validator rejects paths escaping the supplied data directory, unknown site IDs, malformed provenance/checksum fields, checksum mismatches, multi-band or non-projected rasters, CRS disagreement, non-metre/non-square pixel grids, implausible nominal-resolution mismatch, and rasters that do not overlap their declared site. It emits a JSON audit report. It does not silently reproject, resample, infer a vertical datum, or treat DSM as bare-earth truth. Large source rasters remain local and should not be committed.
+
+Example (from the `earthng` directory):
+
+```powershell
+python terrain_reference.py --manifest ../research/terrain/reference-data.local.json --root ../research/terrain/reference-data --catalogue ../research/terrain/validation-sites.json
+```
+
+A successful intake check establishes file integrity and metadata consistency only; it does not establish elevation accuracy. Once verified rasters exist, use `terrain_quality.py` for explicitly aligned comparisons and retain the reference provenance with each report. No reference raster has been acquired or scored by this change.
