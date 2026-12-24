@@ -114,6 +114,9 @@ def inspect_dataset(item, root, site):
                                not math.isclose(axis.unit_conversion_factor, 1.0, rel_tol=1e-6)
                                for axis in axes):
             raise ValueError(f"{item['id']}: raster CRS axes must use metres")
+        if not (math.isclose(ds.transform.b, 0.0, abs_tol=1e-10) and
+                math.isclose(ds.transform.d, 0.0, abs_tol=1e-10)):
+            raise ValueError(f"{item['id']}: rotated rasters are not supported")
         px, py = abs(ds.transform.a), abs(ds.transform.e)
         if px <= 0 or py <= 0 or not math.isclose(px, py, rel_tol=0.01):
             raise ValueError(f"{item['id']}: raster pixels must be square with positive spacing")
