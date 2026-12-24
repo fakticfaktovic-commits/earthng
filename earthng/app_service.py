@@ -1268,7 +1268,7 @@ def game_folder_ok(folder):
 
 
 def install_planet(source, mods, cancel=None):
-    """Copy a downloaded planet into <user folder>/mods atomically, after checking it is one."""
+    """Install a downloaded planet into <user folder>/mods atomically, after checking it is one."""
     source = Path(source)
     with zipfile.ZipFile(source) as archive:
         manifest = json.loads(archive.read('earthng/planet/manifest.json'))
