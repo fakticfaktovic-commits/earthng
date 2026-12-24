@@ -85,7 +85,9 @@ class ServiceTests(unittest.TestCase):
             self.assertTrue(self.ask(cmd='install_ready_pack', pack='albania')['ok'])
             done = self.wait_done()
             self.assertEqual(done['result'], 'complete', done)
-            self.assertEqual((self.game / 'mods' / source.name).read_bytes(), source.read_bytes())
+            installed = self.game / 'mods' / source.name
+            self.assertEqual(installed.read_bytes(), source.read_bytes())
+            self.assertEqual(installed.stat().st_ino, source.stat().st_ino)
             self.assertEqual(self.ask(cmd='ready_packs')['packs'][0]['state'], 'installed')
 
     def test_ready_pack_downloads_and_installs_planet_first(self):
