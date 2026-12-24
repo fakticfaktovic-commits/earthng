@@ -1,0 +1,5 @@
+{
+  "schema_version": 1,
+  "purpose": "Local inventory of independently acquired elevation reference rasters. Keep raster files out of Git; paths are relative to the directory passed with --root.",
+  "datasets": []
+}
