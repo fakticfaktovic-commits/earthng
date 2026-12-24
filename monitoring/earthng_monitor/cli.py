@@ -76,6 +76,32 @@ def gpu_snapshot():
     except (OSError, subprocess.TimeoutExpired):
         return {}
 
+def guess_beamng_log():
+    roots = [Path.home() / "Documents" / "BeamNG.drive", Path(os.environ.get("LOCALAPPDATA", "")) / "BeamNG.drive"]
+    candidates = []
+    for root in roots:
+        if root.exists():
+            candidates.extend(root.glob("*/beamng.log"))
+            candidates.extend(root.glob("*/logs/beamng.log"))
+    return max(candidates, key=lambda p: p.stat().st_mtime) if candidates else None
+
+
+def log_snapshot(path):
+    if not path or not path.is_file():
+        return {"errors": None, "warnings": None, "level_load_s": None}
+    try:
+        with path.open("rb") as handle:
+            handle.seek(max(0, path.stat().st_size - 2 * 1024 * 1024))
+            text = handle.read().decode("utf-8", errors="replace")
+        import re
+        loaded = re.findall(r"Level loaded in ([0-9.]+)s", text)
+        return {
+            "errors": sum(1 for line in text.splitlines() if "error" in line.lower()),
+            "warnings": sum(1 for line in text.splitlines() if "warning" in line.lower()),
+            "level_load_s": float(loaded[-1]) if loaded else None,
+        }
+    except OSError:
+        return {"errors": None, "warnings": None, "level_load_s": None}
 
 def process_snapshot(proc):
     try:
@@ -127,7 +153,7 @@ def create_desktop_shortcut():
     return result.stdout.strip()
 
 
-def run_monitor(interval: float, duration: float, output_dir: Path):
+def run_monitor(interval: float, duration: float, output_dir: Path, log_path: Path | None):
     output_dir.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
     csv_path = output_dir / f"earthng_monitor_{stamp}.csv"
@@ -147,6 +173,7 @@ def run_monitor(interval: float, duration: float, output_dir: Path):
         "physical_cpu_count": psutil.cpu_count(logical=False),
         "ram_total_gb": round(psutil.virtual_memory().total / (1024 ** 3), 2),
         "disk_root": str(Path.home().anchor or "/"),
+        "beamng_log": str(log_path) if log_path else None,
         "gpu_initial": gpu_snapshot(),
         "notes": [
             "Read-only process/system monitoring; no game injection or settings changes.",
@@ -163,6 +190,7 @@ def run_monitor(interval: float, duration: float, output_dir: Path):
         "beamng_read_mb_total", "beamng_write_mb_total",
         "gpu_name", "gpu_utilization_percent", "gpu_memory_used_mb",
         "gpu_memory_total_mb", "gpu_temperature_c", "gpu_power_w",
+        "beamng_log_errors", "beamng_log_warnings", "beamng_level_load_s",
     ]
     started = time.monotonic()
     samples = 0
@@ -195,6 +223,7 @@ def run_monitor(interval: float, duration: float, output_dir: Path):
                     current_process_cpu[pid] = current
                 previous_process_cpu = current_process_cpu
                 previous_sample_time = sample_time
+                log_metrics = log_snapshot(log_path)
                 gpu = gpu_snapshot()
                 first_gpu = (gpu.get("gpus") or [{}])[0]
                 row = {
@@ -216,6 +245,9 @@ def run_monitor(interval: float, duration: float, output_dir: Path):
                     "gpu_memory_total_mb": first_gpu.get("memory_total_mb"),
                     "gpu_temperature_c": first_gpu.get("temperature_c"),
                     "gpu_power_w": first_gpu.get("power_w"),
+                    "beamng_log_errors": log_metrics["errors"],
+                    "beamng_log_warnings": log_metrics["warnings"],
+                    "beamng_level_load_s": log_metrics["level_load_s"],
                 }
                 writer.writerow(row)
                 handle.flush()
@@ -247,6 +279,7 @@ def main():
     parser.add_argument("--interval", type=float, default=1.0, help="Интервал замера в секундах (по умолчанию 1)")
     parser.add_argument("--duration", type=float, default=0, help="Длительность в секундах; 0 = до Ctrl+C")
     parser.add_argument("--output", type=Path, default=Path.home() / "Documents" / "EarthNG-Monitor")
+    parser.add_argument("--log", type=Path, default=None, help="Путь к BeamNG beamng.log; если не задан, будет поиск стандартного пути")
     parser.add_argument("--create-shortcut", action="store_true", help="Создать ярлык на рабочем столе Windows")
     args = parser.parse_args()
     if args.create_shortcut:
@@ -254,7 +287,12 @@ def main():
         return
     if args.interval < 0.25:
         parser.error("--interval должен быть не меньше 0.25 секунды")
-    run_monitor(args.interval, args.duration, args.output)
+    log_path = args.log or guess_beamng_log()
+    if log_path:
+        print(f"BeamNG log: {log_path}")
+    else:
+        print("BeamNG log не найден автоматически; передайте --log ПОЛНЫЙ_ПУТЬ")
+    run_monitor(args.interval, args.duration, args.output, log_path)
 
 
 if __name__ == "__main__":
