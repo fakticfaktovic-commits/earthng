@@ -50,6 +50,30 @@ class CountryDemExportTests(unittest.TestCase):
                 np.testing.assert_allclose(grid.ravel(), [12.3, 12.4, 12.5, 13.0, 13.1, 13.2, 14.0, 14.1, 14.2],
                                            atol=1e-9, rtol=0)
 
+    def test_exports_point_grid_with_correct_pixel_centres_and_row_order(self):
+        try:
+            import rasterio
+        except ImportError:
+            self.skipTest("rasterio is not installed")
+        with tempfile.TemporaryDirectory() as directory:
+            pack = Path(directory) / "country.zip"
+            out = Path(directory) / "out"
+            self.make_archive(pack, fixed=False)
+            paths = exporter.export_country_zip(pack, out)
+            self.assertEqual(len(paths), 1)
+            with rasterio.open(paths[0]) as dataset:
+                self.assertEqual(dataset.crs.to_string(), "EPSG:32636")
+                self.assertEqual(dataset.width, 3)
+                self.assertEqual(dataset.height, 3)
+                # The first sample is the north-west node of the source grid.
+                self.assertEqual(dataset.transform * (0.5, 0.5), (500000.0, 5501000.0))
+                np.testing.assert_allclose(
+                    dataset.read(1),
+                    [[14.0, 14.1, 14.2], [13.0, 13.1, 13.2], [12.3, 12.4, 12.5]],
+                    atol=1e-6, rtol=0)
+                self.assertTrue(np.isnan(dataset.nodata))
+                self.assertEqual(dataset.tags()["AREA_OR_POINT"], "Point")
+
 
 if __name__ == "__main__":
     unittest.main()
