@@ -95,3 +95,24 @@ python terrain_quality.py --reference reference.tif --candidate earthng-export.t
 The existing `requirements-dev.txt` already installs Rasterio. Tests cover identical surfaces, a constant vertical datum offset, nodata overlap, insufficient overlap, and GeoTIFF alignment.
 
 **Important limitation:** the current country ZIP export contains custom elevation-grid blocks, not GeoTIFFs. This first diagnostic is ready for raster pairs, but a small, lossless adapter from the country grid format to GeoTIFF is still required before it can compare a real built country pack directly. Do not treat synthetic unit-test rasters as evidence of real-world terrain accuracy.
+
+
+## 9. Lossless country-pack GeoTIFF export
+
+Added `earthng/export_country_dem.py` and `earthng/tests/test_export_country_dem.py`.
+
+The exporter reads the country and region manifests, decodes EGB2 or EGB3 terrain blocks through the canonical `country_format` decoder, and reconstructs each region's projected grid using its stored UTM CRS and frame origin. It:
+- preserves the stored decimetre elevations as metres without resampling;
+- uses the cell indices, cell size, and grid dimensions to reconstruct sample spacing;
+- flips the south-to-north stored rows into north-up GeoTIFF row order;
+- writes a point-sampled GeoTIFF with pixel centres aligned to the original grid nodes;
+- checks shared cell edges and keeps uncovered cells as nodata;
+- writes one raster per region, because regions can have different UTM frames or resolutions.
+
+Usage (from the repository root):
+
+```powershell
+python earthng/export_country_dem.py country.zip --out out/terrain-reference
+```
+
+Unit tests exercise both EGB2 and EGB3 decoding and assert exact recovered grid values. This is a format/geometry test only; a real country ZIP and independent elevation reference are still needed to measure geographic accuracy. Section-only ZIPs are not yet supported.
