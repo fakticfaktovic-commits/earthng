@@ -57,7 +57,7 @@ These are sound engineering foundations, but none substitutes for geographic val
 
 ## 5. Required Phase 0 follow-up
 
-1. Build a machine-readable DEM source inventory: provider, product, acquisition date/version, horizontal CRS, vertical datum, nominal spacing, documented vertical accuracy, coverage, void policy, licence, and precedence.
+1. Build a machine-readable DEM source inventory: provider, product, acquisition date/version, horizontal CRS, vertical datum, nominal spacing, documented vertical accuracy, coverage, void policy, licence, and precedence. An initial provider/source assessment is now documented in [dem-source-inventory.md](dem-source-inventory.md); unknown Terrarium provenance and product-level metadata remain explicitly unresolved.
 2. Trace the exact reprojection/resampling settings in `est_dem.py` and all DEM preparation callers, including how `GRID`/`GRID_FINE` are chosen for each exported region.
 3. Add fixtures at low, middle, and high latitudes, plus known mountain, plain, river, coast, quarry/cliff, and forest locations. Retain source raster windows and metadata.
 4. Measure source-to-export height residuals, slope/aspect changes, profile error, edge discontinuities, and frequency loss. Do not use visual noise as a substitute metric.
@@ -94,7 +94,7 @@ python terrain_quality.py --reference reference.tif --candidate earthng-export.t
 
 The existing `requirements-dev.txt` already installs Rasterio. Tests cover identical surfaces, a constant vertical datum offset, nodata overlap, insufficient overlap, and GeoTIFF alignment.
 
-**Important limitation:** the current country ZIP export contains custom elevation-grid blocks, not GeoTIFFs. This first diagnostic is ready for raster pairs, but a small, lossless adapter from the country grid format to GeoTIFF is still required before it can compare a real built country pack directly. Do not treat synthetic unit-test rasters as evidence of real-world terrain accuracy.
+**Important limitation:** country ZIPs contain custom elevation-grid blocks, not GeoTIFFs. The lossless adapter is now documented in section 9. Until a real pack is produced and compared with an appropriately documented independent reference, the diagnostic and synthetic fixtures do not establish real-world terrain accuracy.
 
 
 ## 9. Lossless country-pack GeoTIFF export
@@ -115,4 +115,4 @@ Usage (from the repository root):
 python earthng/export_country_dem.py country.zip --out out/terrain-reference
 ```
 
-Unit tests exercise both EGB2 and EGB3 decoding and assert exact recovered grid values. This is a format/geometry test only; a real country ZIP and independent elevation reference are still needed to measure geographic accuracy. Section-only ZIPs are not yet supported.
+Unit tests exercise both EGB2 and EGB3 decoding and assert exact recovered grid values. A GeoTIFF export test also checks CRS, north-up row order, nodata, point-sample pixel-centre coordinates, and exact recovered values. These are format/geometry tests only; a real country ZIP and independent elevation reference are still needed to measure geographic accuracy. Section-only ZIPs are not yet supported. CI has not reported a run for the latest commit, so these tests are not claimed as passed.
