@@ -1,0 +1,375 @@
+{
+  "schema_version": 1,
+  "purpose": "Geographic fixture catalogue for stratified terrain validation. Coordinates are WGS84; bounds are candidate windows, not claims of measured accuracy.",
+  "coordinate_reference_system": "EPSG:4326",
+  "reference_policy": {
+    "global_candidate": "Copernicus DEM GLO-30",
+    "global_candidate_type": "DSM",
+    "note": "Use for broad landform and slope cross-checks. Do not treat as bare-earth truth under vegetation or buildings.",
+    "preferred_bare_earth": "National lidar/DTM products with explicit vertical datum, acquisition date, and accuracy metadata where available."
+  },
+  "sites": [
+    {
+      "id": "alps_high_mountains",
+      "name": "Central Alps",
+      "category": "mountains",
+      "center": [
+        8,
+        46.6
+      ],
+      "bbox": [
+        7.92,
+        46.54,
+        8.08,
+        46.66
+      ],
+      "features": [
+        "steep slopes",
+        "sharp ridges",
+        "glacial valleys"
+      ],
+      "scale_m": 30,
+      "reference": [
+        "Copernicus GLO-30",
+        "Swiss/Italian/Austrian national lidar DTM where licensed"
+      ],
+      "checks": [
+        "elevation profiles",
+        "slope distribution",
+        "ridge and valley preservation"
+      ]
+    },
+    {
+      "id": "himalaya_extreme_relief",
+      "name": "Central Himalaya",
+      "category": "mountains",
+      "center": [
+        86.9,
+        27.9
+      ],
+      "bbox": [
+        86.82,
+        27.84,
+        86.98,
+        27.96
+      ],
+      "features": [
+        "extreme relief",
+        "deep valleys",
+        "high peaks"
+      ],
+      "scale_m": 30,
+      "reference": [
+        "Copernicus GLO-30"
+      ],
+      "checks": [
+        "macro-relief",
+        "slope distribution",
+        "voids and artefacts"
+      ],
+      "caveat": "DSM and snow/ice effects; avoid interpreting as bare-earth checkpoints."
+    },
+    {
+      "id": "andes_high_plateau",
+      "name": "Central Andes",
+      "category": "mountains_plateau",
+      "center": [
+        -68.2,
+        -16.3
+      ],
+      "bbox": [
+        -68.28,
+        -16.36,
+        -68.12,
+        -16.24
+      ],
+      "features": [
+        "high plateau",
+        "volcanic relief",
+        "closed basins"
+      ],
+      "scale_m": 30,
+      "reference": [
+        "Copernicus GLO-30"
+      ],
+      "checks": [
+        "plateau continuity",
+        "basin shape",
+        "large-scale elevation bias"
+      ]
+    },
+    {
+      "id": "rockies_forest_mountains",
+      "name": "Northern Rocky Mountains",
+      "category": "mountains_forest",
+      "center": [
+        -114.5,
+        48.5
+      ],
+      "bbox": [
+        -114.58,
+        48.44,
+        -114.42,
+        48.56
+      ],
+      "features": [
+        "forested mountains",
+        "ridges",
+        "valleys"
+      ],
+      "scale_m": 30,
+      "reference": [
+        "USGS 3DEP bare-earth DEM",
+        "Copernicus GLO-30"
+      ],
+      "checks": [
+        "DTM-vs-DSM separation",
+        "slope",
+        "ridge preservation"
+      ]
+    },
+    {
+      "id": "great_plains",
+      "name": "Great Plains",
+      "category": "plains",
+      "center": [
+        -100,
+        39
+      ],
+      "bbox": [
+        -100.08,
+        38.94,
+        -99.92,
+        39.06
+      ],
+      "features": [
+        "low-relief plains",
+        "subtle drainage",
+        "agricultural terrain"
+      ],
+      "scale_m": 30,
+      "reference": [
+        "USGS 3DEP bare-earth DEM"
+      ],
+      "checks": [
+        "low-amplitude relief",
+        "false pits and bumps",
+        "slope noise"
+      ]
+    },
+    {
+      "id": "amazon_forest",
+      "name": "Amazon Basin",
+      "category": "forest_lowland",
+      "center": [
+        -60,
+        -3
+      ],
+      "bbox": [
+        -60.08,
+        -3.06,
+        -59.92,
+        -2.94
+      ],
+      "features": [
+        "dense forest",
+        "low relief",
+        "floodplain"
+      ],
+      "scale_m": 30,
+      "reference": [
+        "Copernicus GLO-30"
+      ],
+      "checks": [
+        "broad basin shape",
+        "DSM canopy offset",
+        "river corridor continuity"
+      ],
+      "caveat": "Do not score canopy height differences as terrain error."
+    },
+    {
+      "id": "sahara_dunes",
+      "name": "Sahara dune field",
+      "category": "desert_dunes",
+      "center": [
+        11,
+        23
+      ],
+      "bbox": [
+        10.92,
+        22.94,
+        11.08,
+        23.06
+      ],
+      "features": [
+        "sand dunes",
+        "dune ridges",
+        "interdune lows"
+      ],
+      "scale_m": 30,
+      "reference": [
+        "Copernicus GLO-30"
+      ],
+      "checks": [
+        "dune wavelength",
+        "ridge continuity",
+        "smoothing loss"
+      ]
+    },
+    {
+      "id": "netherlands_coast",
+      "name": "Dutch coast and polders",
+      "category": "coast_lowland",
+      "center": [
+        4,
+        52
+      ],
+      "bbox": [
+        3.92,
+        51.94,
+        4.08,
+        52.06
+      ],
+      "features": [
+        "coastline",
+        "very low relief",
+        "engineered embankments"
+      ],
+      "scale_m": 30,
+      "reference": [
+        "Copernicus GLO-30",
+        "AHN national lidar DTM"
+      ],
+      "checks": [
+        "coastline shape",
+        "embankments",
+        "vertical datum and water level"
+      ],
+      "caveat": "Tidal/water reference level and national vertical datum must be reconciled."
+    },
+    {
+      "id": "norway_fjord",
+      "name": "Western Norway fjord",
+      "category": "coast_mountains",
+      "center": [
+        6.5,
+        61
+      ],
+      "bbox": [
+        6.42,
+        60.94,
+        6.58,
+        61.06
+      ],
+      "features": [
+        "fjord walls",
+        "steep coastal mountains",
+        "narrow valleys"
+      ],
+      "scale_m": 30,
+      "reference": [
+        "Copernicus GLO-30",
+        "Norwegian national elevation data"
+      ],
+      "checks": [
+        "fjord cross-sections",
+        "cliff/ridge shape",
+        "shoreline transition"
+      ]
+    },
+    {
+      "id": "mississippi_delta",
+      "name": "Mississippi Delta",
+      "category": "river_delta",
+      "center": [
+        -90,
+        29.5
+      ],
+      "bbox": [
+        -90.08,
+        29.44,
+        -89.92,
+        29.56
+      ],
+      "features": [
+        "river distributaries",
+        "delta wetlands",
+        "levees"
+      ],
+      "scale_m": 30,
+      "reference": [
+        "USGS 3DEP bare-earth DEM",
+        "Copernicus GLO-30"
+      ],
+      "checks": [
+        "channel and levee continuity",
+        "low-relief slope",
+        "water/land boundary"
+      ],
+      "caveat": "Water level, subsidence, and acquisition date can dominate metre-scale differences."
+    },
+    {
+      "id": "estonia_forest_lakes",
+      "name": "Estonia forest and lake district",
+      "category": "forest_lakes",
+      "center": [
+        25.5,
+        58.8
+      ],
+      "bbox": [
+        25.42,
+        58.74,
+        25.58,
+        58.86
+      ],
+      "features": [
+        "forest",
+        "small lakes",
+        "wetlands",
+        "low hills"
+      ],
+      "scale_m": 10,
+      "reference": [
+        "Maa- ja Ruumiamet DTM 10m",
+        "independent national checkpoints if available"
+      ],
+      "checks": [
+        "forest ground surface",
+        "lake shorelines",
+        "wetland microrelief"
+      ],
+      "caveat": "EarthNG already uses the national DTM here; use a different reference/checkpoints for independent accuracy scoring."
+    },
+    {
+      "id": "vilnius_hilly_urban",
+      "name": "Vilnius urban hills",
+      "category": "urban_hills",
+      "center": [
+        25.2797,
+        54.6872
+      ],
+      "bbox": [
+        25.2597,
+        54.6722,
+        25.2997,
+        54.7022
+      ],
+      "features": [
+        "urban hills",
+        "river valley",
+        "built-up surface"
+      ],
+      "scale_m": 30,
+      "reference": [
+        "Copernicus GLO-30",
+        "Lithuanian national lidar/DTM if accessible"
+      ],
+      "checks": [
+        "broad terrain beneath urban fabric",
+        "river valley profile",
+        "DSM building bias"
+      ],
+      "caveat": "DSM comparisons include buildings and trees; do not score them as bare-earth terrain."
+    }
+  ]
+}
