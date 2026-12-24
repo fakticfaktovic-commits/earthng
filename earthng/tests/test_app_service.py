@@ -135,6 +135,23 @@ class ServiceTests(unittest.TestCase):
         self.assertEqual(self.ask(cmd='status')['planet']['version'], '0.7.1')
         self.assertFalse((self.game / 'mods' / 'earthng_planet.zip.part').exists())
 
+    def test_planet_install_uses_a_hard_link_when_available(self):
+        source = planet_zip(self.root / 'cached.zip', '0.7.2')
+        target = app_service.install_planet(source, self.game)
+        self.assertEqual(source.stat().st_ino, target.stat().st_ino)
+        self.assertEqual(target.read_bytes(), source.read_bytes())
+        self.assertFalse((target.parent / 'earthng_planet.zip.part').exists())
+
+    def test_planet_install_falls_back_to_copy_when_hard_links_are_unavailable(self):
+        source = planet_zip(self.root / 'cached.zip', '0.7.2')
+        with patch.object(app_service.country_fetch.os, 'link', side_effect=OSError('cross-device link')):
+            with patch.object(app_service.country_fetch, 'copy_stream',
+                              wraps=app_service.country_fetch.copy_stream) as copy:
+                target = app_service.install_planet(source, self.game)
+        copy.assert_called_once()
+        self.assertEqual(target.read_bytes(), source.read_bytes())
+        self.assertFalse((target.parent / 'earthng_planet.zip.part').exists())
+
     def test_a_zip_that_is_not_a_planet_is_not_installed(self):
         with self.assertRaises(ValueError):
             app_service.install_planet(planet_zip(self.root / 'x.zip', kind='earthng-country'), self.game)

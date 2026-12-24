@@ -1268,25 +1268,15 @@ def game_folder_ok(folder):
 
 
 def install_planet(source, mods, cancel=None):
-    """Copy a downloaded planet into <user folder>/mods atomically, after checking it is one."""
+    """Install a downloaded planet into <user folder>/mods atomically, after checking it is one."""
     source = Path(source)
     with zipfile.ZipFile(source) as archive:
         manifest = json.loads(archive.read('earthng/planet/manifest.json'))
         if manifest.get('kind') != 'earthng-planet':
             raise ValueError(f'{source.name} is not an EarthNG planet')
     target_dir = Path(mods) / 'mods'
-    target_dir.mkdir(parents=True, exist_ok=True)
     target = target_dir / PLANET
-    temporary = target.with_suffix('.zip.part')
-    country_fetch.ensure_space(target_dir, source.stat().st_size + 2**26, f'Installing {PLANET}')
-    try:
-        with source.open('rb') as src, temporary.open('wb') as dst:
-            country_fetch.copy_stream(src, dst, cancel)
-        country_fetch.check_stopped(cancel)
-        os.replace(temporary, target)
-    finally:
-        temporary.unlink(missing_ok=True)
-    return target
+    return country_fetch.install_archive(source, target, f'Installing {PLANET}', cancel)
 
 
 def protocol_streams():

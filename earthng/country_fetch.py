@@ -351,8 +351,36 @@ def ensure_space(path, needed, what):
 SPACE_PER_PBF_BYTE = 24
 
 
+def install_archive(source, target, what=None, cancel=None):
+    """Install a verified local archive atomically.
+
+    A hard link makes installation near-instant and avoids a second copy of large ZIPs when
+    the cache and BeamNG mods folder are on the same filesystem. Cross-volume or unsupported
+    links fall back to the cancellable, space-checked copy path.
+    """
+    source, target = Path(source), Path(target)
+    check_stopped(cancel)
+    if not source.is_file():
+        raise FileNotFoundError(source)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    temporary = target.with_suffix('.zip.part')
+    temporary.unlink(missing_ok=True)
+    try:
+        try:
+            os.link(source, temporary)
+        except OSError:
+            ensure_space(target.parent, source.stat().st_size + 2**26, what or f'Installing {target.name}')
+            with source.open('rb') as src, temporary.open('wb') as dst:
+                copy_stream(src, dst, cancel)
+        check_stopped(cancel)
+        os.replace(temporary, target)
+    finally:
+        temporary.unlink(missing_ok=True)
+    return target
+
+
 def install_zip(source, mods, slug_id, section=None, cancel=None):
-    """Copy a country zip, or one section of it, into the BeamNG mods folder."""
+    """Install a country zip, or one section of it, into the BeamNG mods folder."""
     source = Path(source)
     check_stopped(cancel)
     if not source.is_file():
@@ -363,18 +391,8 @@ def install_zip(source, mods, slug_id, section=None, cancel=None):
         if marker not in archive.namelist():
             raise ValueError(f'{source.name} does not contain {marker}')
     target_dir = Path(mods) / 'mods'
-    target_dir.mkdir(parents=True, exist_ok=True)
     target = target_dir / (f'earthng_{slug_id}.zip' if section is None else f'earthng_{slug_id}_{section}.zip')
-    temporary = target.with_suffix('.zip.part')
-    ensure_space(target_dir, source.stat().st_size + 2**26, f'Installing {target.name}')
-    try:
-        with source.open('rb') as src, temporary.open('wb') as dst:
-            copy_stream(src, dst, cancel)
-        check_stopped(cancel)
-        os.replace(temporary, target)
-    finally:
-        temporary.unlink(missing_ok=True)
-    return target
+    return install_archive(source, target, f'Installing {target.name}', cancel)
 
 
 def tiles_dir(root, slug_id, box):
