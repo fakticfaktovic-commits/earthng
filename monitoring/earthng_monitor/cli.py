@@ -153,7 +153,41 @@ def create_desktop_shortcut():
     return result.stdout.strip()
 
 
-def run_monitor(interval: float, duration: float, output_dir: Path, log_path: Path | None):
+
+def mods_snapshot(mods_dir: Path):
+    """Read-only recursive inventory; ignores files that disappear during scanning."""
+    if not mods_dir.is_dir():
+        return {"mods_dir_exists": False, "mods_file_count": 0, "mods_zip_count": 0,
+                "mods_total_gb": None, "mods_zip_gb": None, "mods_top_files": ""}
+    total_bytes = zip_bytes = file_count = zip_count = 0
+    largest = []
+    for path in mods_dir.rglob("*"):
+        try:
+            if not path.is_file():
+                continue
+            size = path.stat().st_size
+        except (OSError, PermissionError):
+            continue
+        file_count += 1
+        total_bytes += size
+        if path.suffix.lower() == ".zip":
+            zip_count += 1
+            zip_bytes += size
+            largest.append((size, path.name))
+    largest.sort(reverse=True)
+    top = "; ".join(f"{name} ({size / (1024**3):.2f} GB)" for size, name in largest[:5])
+    return {
+        "mods_dir_exists": True,
+        "mods_file_count": file_count,
+        "mods_zip_count": zip_count,
+        "mods_total_gb": round(total_bytes / (1024**3), 3),
+        "mods_zip_gb": round(zip_bytes / (1024**3), 3),
+        "mods_top_files": top,
+    }
+
+
+def run_monitor(interval: float, duration: float, output_dir: Path, log_path: Path | None,
+                mods_dir: Path, inventory_interval: float):
     output_dir.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
     csv_path = output_dir / f"earthng_monitor_{stamp}.csv"
@@ -174,6 +208,7 @@ def run_monitor(interval: float, duration: float, output_dir: Path, log_path: Pa
         "ram_total_gb": round(psutil.virtual_memory().total / (1024 ** 3), 2),
         "disk_root": str(Path.home().anchor or "/"),
         "beamng_log": str(log_path) if log_path else None,
+        "mods_directory": str(mods_dir),
         "gpu_initial": gpu_snapshot(),
         "notes": [
             "Read-only process/system monitoring; no game injection or settings changes.",
@@ -191,10 +226,16 @@ def run_monitor(interval: float, duration: float, output_dir: Path, log_path: Pa
         "gpu_name", "gpu_utilization_percent", "gpu_memory_used_mb",
         "gpu_memory_total_mb", "gpu_temperature_c", "gpu_power_w",
         "beamng_log_errors", "beamng_log_warnings", "beamng_level_load_s",
+        "mods_dir_exists", "mods_file_count", "mods_zip_count",
+        "mods_total_gb", "mods_zip_gb", "mods_top_files",
     ]
     started = time.monotonic()
     samples = 0
+    last_inventory = 0.0
+    inventory = {"mods_dir_exists": None, "mods_file_count": None, "mods_zip_count": None,
+                 "mods_total_gb": None, "mods_zip_gb": None, "mods_top_files": ""}
     print(f"EarthNG Monitor запущен. CSV: {csv_path}")
+    print(f"Папка модов: {mods_dir}")
     print("Остановить: Ctrl+C. Игра может быть запущена до или после старта мониторинга.")
     try:
         with csv_path.open("w", newline="", encoding="utf-8-sig") as handle:
@@ -224,6 +265,9 @@ def run_monitor(interval: float, duration: float, output_dir: Path, log_path: Pa
                 previous_process_cpu = current_process_cpu
                 previous_sample_time = sample_time
                 log_metrics = log_snapshot(log_path)
+                if sample_time - last_inventory >= inventory_interval:
+                    inventory = mods_snapshot(mods_dir)
+                    last_inventory = sample_time
                 gpu = gpu_snapshot()
                 first_gpu = (gpu.get("gpus") or [{}])[0]
                 row = {
@@ -248,6 +292,7 @@ def run_monitor(interval: float, duration: float, output_dir: Path, log_path: Pa
                     "beamng_log_errors": log_metrics["errors"],
                     "beamng_log_warnings": log_metrics["warnings"],
                     "beamng_level_load_s": log_metrics["level_load_s"],
+                    **inventory,
                 }
                 writer.writerow(row)
                 handle.flush()
@@ -280,6 +325,9 @@ def main():
     parser.add_argument("--duration", type=float, default=0, help="Длительность в секундах; 0 = до Ctrl+C")
     parser.add_argument("--output", type=Path, default=Path.home() / "Documents" / "EarthNG-Monitor")
     parser.add_argument("--log", type=Path, default=None, help="Путь к BeamNG beamng.log; если не задан, будет поиск стандартного пути")
+    parser.add_argument("--game-dir", type=Path, default=Path(r"C:\Program Files (x86)\Steam\steamapps\common\BeamNG.drive"), help="Папка установки BeamNG")
+    parser.add_argument("--mods-dir", type=Path, default=None, help="Путь к папке mods; по умолчанию GAME_DIR\\mods")
+    parser.add_argument("--inventory-interval", type=float, default=30.0, help="Как часто пересчитывать размер папки mods, в секундах")
     parser.add_argument("--create-shortcut", action="store_true", help="Создать ярлык на рабочем столе Windows")
     args = parser.parse_args()
     if args.create_shortcut:
@@ -287,12 +335,15 @@ def main():
         return
     if args.interval < 0.25:
         parser.error("--interval должен быть не меньше 0.25 секунды")
+    if args.inventory_interval < 5:
+        parser.error("--inventory-interval должен быть не меньше 5 секунд")
+    mods_dir = args.mods_dir or (args.game_dir / "mods")
     log_path = args.log or guess_beamng_log()
     if log_path:
         print(f"BeamNG log: {log_path}")
     else:
         print("BeamNG log не найден автоматически; передайте --log ПОЛНЫЙ_ПУТЬ")
-    run_monitor(args.interval, args.duration, args.output, log_path)
+    run_monitor(args.interval, args.duration, args.output, log_path, mods_dir, args.inventory_interval)
 
 
 if __name__ == "__main__":
