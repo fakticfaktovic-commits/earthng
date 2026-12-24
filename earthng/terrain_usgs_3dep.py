@@ -22,7 +22,7 @@ def _get_json(url, timeout=30):
 
 def discover_datasets(timeout=30):
     payload = _get_json(API + "/datasets?outputFormat=JSON", timeout=timeout)
-    items = payload.get("items", payload if isinstance(payload, list) else [])
+    items = payload if isinstance(payload, list) else payload.get("items", payload.get("datasets", []))
     names = []
     for item in items:
         if isinstance(item, str):
