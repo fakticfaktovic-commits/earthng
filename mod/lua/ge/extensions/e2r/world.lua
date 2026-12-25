@@ -10158,10 +10158,10 @@ function M.optionsBind()
       pcall(function() require('ge/extensions/e2r/s2').enabled = v end)
       if M.far then M.far.realColour = v end
     end}
-  o.define{key = 'lodSpeed', kind = 'bool', group = 'quality', default = true, path = {'lodSpeed'},
+  o.define{key = 'lodSpeed', kind = 'bool', group = 'quality', default = false, path = {'lodSpeed'},
     label = {uk = 'Деталізація моделей за швидкістю', en = 'Model detail by speed'},
-    hint = {uk = 'Від 110 км/год дерева середньої відстані поступово лишаються білбордами й не міняють модель на ходу; повільніше діє повна деталізація. Лише в режимі «Авто»',
-      en = 'From 110 km/h the trees of the middle distance stay billboards and do not change their model on the way; slower, full detail holds. In Auto mode only'},
+    hint = {uk = 'Зменшує деталізацію дерев на швидкості заради FPS; вимкнено за замовчуванням, щоб дерева не лишалися білбордами. Лише в режимі «Авто»',
+      en = 'Reduces tree model detail at speed for FPS; off by default so trees do not remain billboards. In Auto mode only'},
     read = function() return not S.lodOff end,
     apply = function(v)
       S.lodOff = not v
