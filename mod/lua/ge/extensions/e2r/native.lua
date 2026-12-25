@@ -124,7 +124,7 @@ local AHEAD = {across = 3, back = 3, slow = 10, fast = 30, corridor = 18, half =
 -- bubble of 100 m, so the tile beside the street was asked for when the car was already at it.
 -- Now the bubble at speed is `bubbleFast` 260 m and the path is a corridor: the tiles within
 -- `side` m of a point of the path are near too, `sideCost` m of road later than the path's own.)
-local PATH = {seconds = 24, reach = 2500, minShare = .4, stopShare = .85, bubbleFast = 260, keep = 60,
+local PATH = {seconds = 30, reach = 2500, minShare = .4, stopShare = .85, bubbleFast = 260, keep = 60,
   side = 230, sideCost = 120, lateFrom = 40,
   half = 70, sleeveFrom = 15, sleeveFull = 45, sleeveHoldS = 20, farSleeve = 700, horizonSleeve = 1800,
   late = .5, grassLate = .15, sceneAfter = 2, grassAfter = 3, parked = 4,
