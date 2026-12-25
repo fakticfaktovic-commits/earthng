@@ -61,9 +61,9 @@ land beside a tile's roads has lawn on it.
 
 A far tile's trees are cards cut out of one drawn sheet, four triangles a tree, at the places
 the near tile's trees will stand; they stay until those are planted. The game's detail scale
-follows the car's speed (the player's own under 50 km/h, 0.45 of it from 150 km/h), so at speed
-the trees of the middle distance stay billboards instead of changing model on the way. The
-option "Model detail by speed" turns it off.
+can follow the car's speed, leaving middle-distance trees on billboards instead of changing model
+on the way. This reduction is disabled by default so full tree detail is retained at speed; the
+option "Model detail by speed" enables it as a performance trade-off.
 
 ## The flora pack (FoliMesh)
 
